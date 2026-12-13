@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RutaPro BCN — Mapa y Reparto</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --bg: #0b101b;
+      --card: #131b2e;
+      --card-2: #19243d;
+      --border: #263556;
+      --text: #f3f6fc;
+      --muted: #9fb0cc;
+      --accent: #3b82f6;
+      --accent-2: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding-bottom: 48px;
+    }
+
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #10b981);
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #93c5fd;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    #map {
+      width: 100%;
+      height: 310px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #0e1626;
+      z-index: 1;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+      text-align: center;
+    }
+
+    .stat {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+    }
+
+    .stat-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .stat-lbl {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .row-inline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: #60a5fa;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 4px 6px;
+      cursor: pointer;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.96rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    @media (min-width: 520px) {
+      .btn-grid-3 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .btn-grid-2 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    button.action-btn {
+      width: 100%;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 13px 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    button.action-btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-voice {
+      background: #1d4ed8;
+      border-color: #3b82f6;
+    }
+
+    .btn-camera {
+      background: #6d28d9;
+      border-color: #8b5cf6;
+    }
+
+    .btn-upload {
+      background: #047857;
+      border-color: #10b981;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+
+    .btn-secondary {
+      background: var(--card-2);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    .status-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: var(--muted);
+      min-height: 40px;
+    }
+
+    .preview-wrap {
+      margin-top: 10px;
+      display: none;
+      gap: 10px;
+      align-items: center;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .preview-wrap.show {
+      display: flex;
+    }
+
+    .preview-wrap img {
+      width: 68px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .stops-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .stop-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .stop-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .stop-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .stop-addr {
+      font-size: 0.9rem;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .stop-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .del-btn {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding: 18px 10px;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card header">
+      <div class="brand">
+        <div class="logo">🚚</div>
+        <div>
+          <h1>RutaPro BCN</h1>
+          <p class="subtitle">v5 · Mapa en vivo · Caché local</p>
+        </div>
+      </div>
+      <div class="badge" id="cacheBadge">0 paradas</div>
+    </div>
+
+    <div class="card">
+      <div class="row-inline">
+        <label style="margin:0;">Mapa de ruta a realizar</label>
+        <button type="button" class="link-btn" id="centerMapBtn">Centrar mapa</button>
+      </div>
+      <div id="map"></div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-val" id="statStops">0</div>
+          <div class="stat-lbl">Paradas</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="statDist">0.0 km</div>
+          <div class="stat-lbl">Distancia est.</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="statStatus">Listo</div>
+          <div class="stat-lbl">Estado</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-inline">
+        <label for="originInput" style="margin:0;">Punto de salida</label>
+        <button type="button" class="link-btn" id="gpsBtn">Usar mi GPS actual</button>
+      </div>
+      <input
+        type="text"
+        id="originInput"
+        placeholder="Ej. Polígono Montornès o Eixample Esquerre, Barcelona"
+      />
+
+      <div style="margin-top: 14px;">
+        <label for="addressInput">Añadir parada (escribir, dictar o foto de albarán)</label>
+        <input
+          type="text"
+          id="addressInput"
+          placeholder="Ej. Carrer de Mallorca 180, Barcelona"
+        />
+      </div>
+
+      <div class="btn-grid btn-grid-3">
+        <button type="button" class="action-btn btn-camera" id="cameraBtn">
+          📷 Hacer foto
+        </button>
+        <button type="button" class="action-btn btn-upload" id="uploadBtn">
+          🖼️ Subir foto
+        </button>
+        <button type="button" class="action-btn btn-voice" id="voiceBtn">
+          🎤 Dictar con voz
+        </button>
+      </div>
+
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
+      <input type="file" id="uploadInput" accept="image/*" hidden />
+
+      <div class="preview-wrap" id="previewWrap">
+        <img id="previewImg" alt="Vista previa del albarán" />
+        <div style="font-size: 0.82rem; color: var(--muted);" id="previewText">
+          Foto cargada. Revisa o escribe la dirección y pulsa Añadir parada.
+        </div>
+      </div>
+
+      <div class="btn-grid btn-grid-2" style="margin-top: 10px;">
+        <button type="button" class="action-btn btn-primary" id="addStopBtn">
+          ➕ Añadir parada al mapa
+        </button>
+        <button type="button" class="action-btn btn-danger" id="clearAllBtn">
+          🗑️ Limpiar todo
+        </button>
+      </div>
+
+      <div class="status-box" id="statusBox">
+        Listo. Añade un punto de salida y tus paradas para ver el trazado en el mapa.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-inline">
+        <label style="margin:0;">Paradas de la ruta</label>
+        <button type="button" class="link-btn" id="openMapsBtn">Abrir en Maps</button>
+      </div>
+      <div id="stopsContainer"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const STORAGE_KEY = "rutapro_bcn_v5_state";
+
+    const state = {
+      originText: "",
+      originCoords: null,
+      stops: []
+    };
+
+    const els = {
+      cacheBadge: document.getElementById("cacheBadge"),
+      statStops: document.getElementById("statStops"),
+      statDist: document.getElementById("statDist"),
+      statStatus: document.getElementById("statStatus"),
+      originInput: document.getElementById("originInput"),
+      addressInput: document.getElementById("addressInput"),
+      gpsBtn: document.getElementById("gpsBtn"),
+      cameraBtn: document.getElementById("cameraBtn"),
+      uploadBtn: document.getElementById("uploadBtn"),
+      voiceBtn: document.getElementById("voiceBtn"),
+      cameraInput: document.getElementById("cameraInput"),
+      uploadInput: document.getElementById("uploadInput"),
+      previewWrap: document.getElementById("previewWrap"),
+      previewImg: document.getElementById("previewImg"),
+      previewText: document.getElementById("previewText"),
+      addStopBtn: document.getElementById("addStopBtn"),
+      clearAllBtn: document.getElementById("clearAllBtn"),
+      centerMapBtn: document.getElementById("centerMapBtn"),
+      openMapsBtn: document.getElementById("openMapsBtn"),
+      statusBox: document.getElementById("statusBox"),
+      stopsContainer: document.getElementById("stopsContainer")
+    };
+
+    const map = L.map("map").setView([41.3874, 2.1686], 12);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(map);
+
+    const routeLayer = L.layerGroup().addTo(map);
+
+    function setStatus(msg) {
+      els.statusBox.textContent = msg;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.originText) state.originText = parsed.originText;
+        if (Array.isArray(parsed.originCoords) && parsed.originCoords.length === 2) {
+          state.originCoords = parsed.originCoords;
+        }
+        if (Array.isArray(parsed.stops)) {
+          state.stops = parsed.stops;
+        }
+        els.originInput.value = state.originText || "";
+      } catch (e) {}
+    }
+
+    function haversineKm(a, b) {
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(b[0] - a[0]);
+      const dLon = toRad(b[1] - a[1]);
+      const lat1 = toRad(a[0]);
+      const lat2 = toRad(b[0]);
+      const h =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(h));
+    }
+
+    function computeDistanceKm() {
+      const points = [];
+      if (state.originCoords) points.push(state.originCoords);
+      state.stops.forEach((s) => {
+        if (typeof s.lat === "number" && typeof s.lng === "number") {
+          points.push([s.lat, s.lng]);
+        }
+      });
+      if (points.length < 2) return 0;
+      let total = 0;
+      for (let i = 0; i < points.length - 1; i++) {
+        total += haversineKm(points[i], points[i + 1]) * 1.28;
+      }
+      return total;
+    }
+
+    async function geocodeAddress(query) {
+      const fullQuery = /barcelona|granollers|montornès|montornes|vallès|spain|españa/i.test(query)
+        ? query
+        : `${query}, Barcelona, España`;
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(fullQuery)}`;
+      const res = await fetch(url, {
+        headers: { "Accept": "application/json" }
+      });
+      if (!res.ok) throw new Error("No se pudo consultar el mapa");
+      const data = await res.json();
+      if (!Array.isArray(data) || data.length === 0) {
+        return null;
+      }
+      return {
+        lat: parseFloat(data[0].lat),
+        lng: parseFloat(data[0].lon),
+        displayName: data[0].display_name
+      };
+    }
+
+    function renderMapAndList(fitBounds = true) {
+      routeLayer.clearLayers();
+      const bounds = [];
+
+      if (state.originCoords) {
+        const originMarker = L.circleMarker(state.originCoords, {
+          radius: 9,
+          color: "#ffffff",
+          weight: 2,
+          fillColor: "#10b981",
+          fillOpacity: 1
+        }).bindPopup(`<b>Salida:</b> ${escapeHtml(state.originText || "Punto de salida")}`);
+        originMarker.addTo(routeLayer);
+        bounds.push(state.originCoords);
+      }
+
+      const lineCoords = [];
+      if (state.originCoords) lineCoords.push(state.originCoords);
+
+      state.stops.forEach((stop, idx) => {
+        if (typeof stop.lat === "number" && typeof stop.lng === "number") {
+          const coord = [stop.lat, stop.lng];
+          lineCoords.push(coord);
+          bounds.push(coord);
+
+          const icon = L.divIcon({
+            className: "",
+            html: `<div style="width:26px;height:26px;border-radius:50%;background:#2563eb;color:#fff;border:2px solid #fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.45);">${idx + 1}</div>`,
+            iconSize: [26, 26],
+            iconAnchor: [13, 13]
+          });
+
+          L.marker(coord, { icon })
+            .bindPopup(`<b>Parada ${idx + 1}:</b> ${escapeHtml(stop.address)}`)
+            .addTo(routeLayer);
+        }
+      });
+
+      if (lineCoords.length >= 2) {
+        L.polyline(lineCoords, {
+          color: "#38bdf8",
+          weight: 4,
+          opacity: 0.9,
+          dashArray: "8, 6"
+        }).addTo(routeLayer);
+      }
+
+      if (fitBounds && bounds.length > 0) {
+        if (bounds.length === 1) {
+          map.setView(bounds[0], 14);
+        } else {
+          map.fitBounds(bounds, { padding: [32, 32] });
+        }
+      }
+
+      const count = state.stops.length;
+      els.cacheBadge.textContent = `${count} ${count === 1 ? "parada" : "paradas"}`;
+      els.statStops.textContent = String(count);
+      els.statDist.textContent = `${computeDistanceKm().toFixed(1)} km`;
+      els.statStatus.textContent = count > 0 ? "Trazada" : "Listo";
+
+      if (count === 0) {
+        els.stopsContainer.innerHTML = `<div class="empty">Aún no hay paradas en la ruta. Usa Hacer foto, Subir foto, Dictar con voz o escribe una dirección arriba.</div>`;
+        return;
+      }
+
+      els.stopsContainer.innerHTML = `<div class="stops-list">` +
+        state.stops.map((stop, index) => `
+          <div class="stop-item">
+            <div class="stop-left">
+              <div class="stop-num">${index + 1}</div>
+              <div>
+                <div class="stop-addr">${escapeHtml(stop.address)}</div>
+                <div class="stop-sub">${stop.lat ? `${stop.lat.toFixed(4)}, ${stop.lng.toFixed(4)}` : "Sin coordenadas"}</div>
+              </div>
+            </div>
+            <button type="button" class="del-btn" data-id="${stop.id}">Quitar</button>
+          </div>
+        `).join("") +
+      `</div>`;
+
+      els.stopsContainer.querySelectorAll(".del-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-id");
+          state.stops = state.stops.filter((s) => s.id !== id);
+          saveState();
+          renderMapAndList(true);
+          setStatus("Parada eliminada de la ruta.");
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function handleAddStop() {
+      const rawAddr = els.addressInput.value.trim();
+      if (!rawAddr) {
+        setStatus("Escribe, dicta o selecciona una dirección antes de añadir la parada.");
+        els.addressInput.focus();
+        return;
+      }
+
+      const originText = els.originInput.value.trim();
+      if (originText && (originText !== state.originText || !state.originCoords)) {
+        state.originText = originText;
+        try {
+          const geoOrigin = await geocodeAddress(originText);
+          if (geoOrigin) state.originCoords = [geoOrigin.lat, geoOrigin.lng];
+        } catch (e) {}
+      }
+
+      setStatus(`Buscando "${rawAddr}" en el mapa...`);
+      try {
+        const geo = await geocodeAddress(rawAddr);
+        const newStop = {
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          address: rawAddr,
+          lat: geo ? geo.lat : null,
+          lng: geo ? geo.lng : null
+        };
+        state.stops.push(newStop);
+        saveState();
+        renderMapAndList(true);
+
+        if (geo) {
+          setStatus(`Parada ${state.stops.length} añadida y marcada en el mapa.`);
+        } else {
+          setStatus(`Parada ${state.stops.length} añadida a la lista (no se encontró ubicación exacta en el mapa; revisa la calle o número).`);
+        }
+
+        els.addressInput.value = "";
+        els.previewWrap.classList.remove("show");
+      } catch (err) {
+        setStatus("Error al buscar la dirección en el mapa. Comprueba tu conexión.");
+      }
+    }
+
+    function handlePhotoSelected(file, sourceLabel) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        els.previewImg.src = ev.target.result;
+        els.previewWrap.classList.add("show");
+        els.previewText.textContent = `${sourceLabel} cargada. Escribe o dicta la dirección del albarán y pulsa "Añadir parada al mapa".`;
+        setStatus(`${sourceLabel} lista. Escribe o dicta la dirección y pulsa "Añadir parada al mapa".`);
+        els.addressInput.focus();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleVoiceDictation() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        setStatus("Tu navegador no soporta dictado directo por botón; toca el campo de dirección y pulsa el micrófono del teclado del iPhone.");
+        els.addressInput.focus();
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = "es-ES";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      setStatus("Escuchando... di la calle y el número.");
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript || "";
+        els.addressInput.value = transcript;
+        setStatus(`Dictado: "${transcript}". Pulsa "Añadir parada al mapa".`);
+      };
+      recognition.onerror = () => {
+        setStatus("No se pudo escuchar el dictado. Puedes usar el micrófono del teclado o escribir la dirección.");
+      };
+      recognition.start();
+    }
+
+    els.addStopBtn.addEventListener("click", handleAddStop);
+
+    els.addressInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleAddStop();
+      }
+    });
+
+    els.cameraBtn.addEventListener("click", () => {
+      els.cameraInput.value = "";
+      els.cameraInput.click();
+    });
+
+    els.uploadBtn.addEventListener("click", () => {
+      els.uploadInput.value = "";
+      els.uploadInput.click();
+    });
+
+    els.cameraInput.addEventListener("change", (e) => {
+      handlePhotoSelected(e.target.files[0], "Foto de cámara");
+    });
+
+    els.uploadInput.addEventListener("change", (e) => {
+      handlePhotoSelected(e.target.files[0], "Foto de galería/archivos");
+    });
+
+    els.voiceBtn.addEventListener("click", handleVoiceDictation);
+
+    els.gpsBtn.addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        setStatus("El GPS no está disponible en este dispositivo.");
+        return;
+      }
+      setStatus("Obteniendo tu ubicación GPS actual...");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          state.originCoords = [latitude, longitude];
+          state.originText = `GPS (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`;
+          els.originInput.value = state.originText;
+          saveState();
+          renderMapAndList(true);
+          setStatus("Punto de salida fijado con tu GPS actual.");
+        },
+        () => {
+          setStatus("No se pudo obtener el GPS. Escribe tu punto de salida manualmente.");
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    });
+
+    els.clearAllBtn.addEventListener("click", () => {
+      state.stops = [];
+      state.originCoords = null;
+      state.originText = "";
+      els.originInput.value = "";
+      els.addressInput.value = "";
+      els.previewWrap.classList.remove("show");
+      saveState();
+      renderMapAndList(false);
+      map.setView([41.3874, 2.1686], 12);
+      setStatus("Ruta y caché local limpiados por completo.");
+    });
+
+    els.centerMapBtn.addEventListener("click", () => {
+      renderMapAndList(true);
+      setStatus("Mapa centrado en la ruta.");
+    });
+
+    els.openMapsBtn.addEventListener("click", () => {
+      if (state.stops.length === 0) {
+        setStatus("Añade al menos una parada antes de abrir en Maps.");
+        return;
+      }
+      const originParam = state.originText
+        ? encodeURIComponent(state.originText)
+        : encodeURIComponent(`${state.stops[0].address}, Barcelona`);
+      const destParam = encodeURIComponent(`${state.stops[state.stops.length - 1].address}, Barcelona`);
+      const waypoints = state.stops
+        .slice(0, -1)
+        .map((s) => encodeURIComponent(`${s.address}, Barcelona`))
+        .join("|");
+
+      const url = waypoints
+        ? `https://www.google.com/maps/dir/?api=1&origin=${originParam}&destination=${destParam}&waypoints=${waypoints}&travelmode=driving`
+        : `https://www.google.com/maps/dir/?api=1&origin=${originParam}&destination=${destParam}&travelmode=driving`;
+
+      window.open(url, "_blank", "noopener,noreferrer");
+    });
+
+    loadState();
+    renderMapAndList(true);
+  </script>
+</body>
+</html>
